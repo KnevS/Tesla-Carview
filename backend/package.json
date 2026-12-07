@@ -10,10 +10,10 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@simplewebauthn/server": "^14.1.0",
     "argon2": "^0.45.2",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.6",
@@ -25,7 +25,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "otpauth": "^9.6.0",
     "pdfkit": "^0.21.0",
     "protobufjs": "^8.8.1",
@@ -33,12 +33,12 @@
     "ssh2-sftp-client": "^12.1.1",
     "telegraf": "^4.16.3",
     "web-push": "^4.0.0",
-    "ws": "^8.23.0",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "eslint": "^10.13.0",
-    "globals": "^17.14.0"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   },
   "author": {
     "name": "Sven Krische",
