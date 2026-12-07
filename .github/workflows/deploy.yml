@@ -15,6 +15,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      nur_im_fenster:
+        description: 'Nur im Wartungsfenster 02–05 Uhr ausrollen (für automatische Anstöße, z. B. die nächtliche Routine)'
+        type: boolean
+        default: false
 
 # Secrets (in GitHub Repository Settings → Secrets):
 #   DEPLOY_HOST        – IP oder Hostname des Zielservers
@@ -45,6 +50,7 @@ jobs:
       actions: write   # Nachholtermin stößt fehlende CI-Läufe auf main an
     outputs:
       ready: ${{ steps.check.outputs.ready }}
+      fenster: ${{ steps.check.outputs.fenster }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name == 'schedule'
@@ -56,6 +62,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           KEY:  ${{ secrets.DEPLOY_SSH_KEY }}
           GH_TOKEN: ${{ github.token }}
+          NUR_IM_FENSTER: ${{ inputs.nur_im_fenster }}
         run: |
           h=$(TZ=Europe/Berlin date +%H)
           # Nachholtermin: nur wenn main weiter ist als der zuletzt ausgerollte
@@ -99,7 +106,23 @@ jobs:
           fi
           # Automatische Deploys starten Container neu und laufen deshalb nur
           # im Wartungsfenster 02:00–05:00 Europe/Berlin; manuell immer.
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && { [ "$h" -lt 2 ] || [ "$h" -ge 5 ]; }; then
+          # Ausnahme vom „manuell immer“ (04.12.2026): Ein Anstoß der nächtlichen
+          # Routine um 02:41 lag bei GitHub bis 09:05 in der Warteschlange und
+          # lief dann tagsüber an. Das Fenster gilt deshalb auch für Dispatches
+          # mit nur_im_fenster=true und für jeden Dispatch, der über 30 min auf
+          # einen Runner gewartet hat (dann sitzt niemand davor).
+          fenster=true
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$NUR_IM_FENSTER" != true ]; then
+            erstellt=$(gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt 2>/dev/null || true)
+            warte_min=$(( ( $(date +%s) - $(date -d "${erstellt:-now}" +%s) ) / 60 ))
+            if [ "$warte_min" -le 30 ]; then
+              fenster=false
+            else
+              echo "::notice::Dispatch hat ${warte_min} min gewartet - gilt als automatisch, Wartungsfenster wird geprüft."
+            fi
+          fi
+          echo "fenster=$fenster" >> "$GITHUB_OUTPUT"
+          if [ "$fenster" = true ] && { [ "$h" -lt 2 ] || [ "$h" -ge 5 ]; }; then
             echo "::notice::Berlin $h Uhr, außerhalb des Wartungsfensters - wird nachts nachgeholt."
             echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -138,7 +161,15 @@ jobs:
           USER_: ${{ secrets.DEPLOY_USER }}
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          FENSTER: ${{ needs.check-secrets.outputs.fenster }}
         run: |
+          # Auch dieser Job kann lange auf einen Runner warten: Fenster direkt vor
+          # dem Neustart noch einmal prüfen.
+          h=$(TZ=Europe/Berlin date +%H)
+          if [ "$FENSTER" = true ] && { [ "$h" -lt 2 ] || [ "$h" -ge 5 ]; }; then
+            echo "::notice::Berlin $h Uhr - Wartungsfenster vorbei, bevor der Deploy startete. Wird nachts nachgeholt."
+            echo "uebersprungen=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           # Der Server-Schlüssel ist festgenagelt (DEPLOY_KNOWN_HOSTS) – kein Vertrauen beim ersten Kontakt.
           # Das Deploy-Skript liegt root-eigen auf dem Server (deploy/server/tesla-carview-deploy);
           # per SSH geht nur der Commit, der GHCR-Zugang über die Standardeingabe.
@@ -170,7 +201,9 @@ jobs:
       - name: Ausgerollten Stand markieren
         env:
           SHA: ${{ steps.ssh.outputs.deployed_sha }}
+          UEBERSPRUNGEN: ${{ steps.ssh.outputs.uebersprungen }}
         run: |
+          [ "$UEBERSPRUNGEN" = true ] && exit 0
           [ -n "$SHA" ] || { echo "::warning::Server meldete keinen Commit - Tag bleibt."; exit 0; }
           git fetch -q origin main
           git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA liegt nicht auf main"; exit 1; }
