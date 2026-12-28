@@ -10,17 +10,17 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1184.0",
-    "@simplewebauthn/server": "^14.1.0",
-    "argon2": "^0.45.2",
-    "axios": "^1.22.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "argon2": "^0.45.3",
+    "axios": "^1.23.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^18.0.10",
     "express": "^4.22.3",
-    "express-rate-limit": "^8.7.5",
+    "express-rate-limit": "^8.7.6",
     "geoip-lite": "^2.0.3",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
@@ -33,12 +33,12 @@
     "ssh2-sftp-client": "^13.0.1",
     "telegraf": "^4.16.3",
     "web-push": "^4.0.0",
-    "ws": "^8.23.1",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   },
   "author": {
     "name": "Sven Krische",
